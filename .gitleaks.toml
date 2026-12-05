@@ -1,0 +1,15 @@
+title = "Gitleaks narrow allowlist for E2EE Chat (Lab 11)"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "FP-2: RFC 6455 Section 1.3 public example Sec-WebSocket-Key ('the sample nonce')"
+condition = "AND"
+paths = [
+  '''^internal/server/security_test\.go$''',
+  '''^scripts/test-security-dast\.sh$''',
+]
+regexes = [
+  '''dGhlIHNhbXBsZSBub25jZQ==''',
+]

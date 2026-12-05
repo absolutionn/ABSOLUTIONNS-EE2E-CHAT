@@ -33,7 +33,7 @@ timeout 120s govulncheck ./... > "$OUT_DIR/govulncheck.log" 2>&1 || true
 timeout 120s npm audit --json > "$OUT_DIR/npm-audit.json" || FAIL=1
 timeout 120s npm audit > "$OUT_DIR/npm-audit.log" 2>&1 || true
 
-timeout 120s gitleaks git --report-format json --report-path "$OUT_DIR/gitleaks.json" -v . \
+timeout 120s gitleaks git -c .gitleaks.toml --report-format json --report-path "$OUT_DIR/gitleaks.json" -v . \
   > "$OUT_DIR/gitleaks.log" 2>&1 || FAIL=1
 
 exit "$FAIL"

@@ -70,14 +70,14 @@ func main() {
 
 	if useTLS {
 		httpSrv.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12}
-		log.Printf("listening with TLS on port %d", port)
+		log.Printf("listening with TLS on port %d", port) // #nosec G706 -- FP-1: port is an int validated in 1..65535; CR/LF injection impossible
 		if err := httpSrv.ListenAndServeTLS(certFile, keyFile); err != nil {
 			log.Fatal(err)
 		}
 		return
 	}
 
-	log.Printf("listening on loopback port %d (local test mode)", port)
+	log.Printf("listening on loopback port %d (local test mode)", port) // #nosec G706 -- FP-1: port is an int validated in 1..65535; CR/LF injection impossible
 	if err := httpSrv.ListenAndServe(); err != nil {
 		log.Fatal(err)
 	}
