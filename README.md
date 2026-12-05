@@ -24,3 +24,12 @@ All scripts are non-interactive, exit with `0` on pass (non-zero on fail), save 
 
 ## Cleanup
 Temporary server binaries and background processes are cleaned up automatically by the scripts. To wipe generated outputs: `rm -rf artifacts/*`.
+
+## Security Testing (Lab 11)
+
+Local, non-interactive SAST, DAST, SCA, and secret scanning scripts (prepared for CI in Lab 12):
+
+- `./scripts/test-security-sast.sh [out_dir]` — runs `gosec` (Go), `semgrep` (`p/golang`, `p/javascript`), `govulncheck`, `npm audit`, and `gitleaks` (with narrow `.gitleaks.toml` allowlist).
+- `./scripts/test-security-dast.sh [out_dir]` — builds and runs the server locally on `127.0.0.1:18080`, executes headless OWASP ZAP passive + bounded active scan (`configs/zap-dast.yaml`), runs manual threat-model probes (security headers, `405`, path traversal, `404`, cross-origin WS `403`), and cleans up via `trap`.
+
+Saved baseline (`6d43fd9`), pre-suppression (`1aa9a2c`), final (`a973d35`), and isolated JS control reports are stored under `artifacts/sec/`.

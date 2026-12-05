@@ -1,0 +1,37 @@
+[gosec] 2026/12/05 19:31:37 Including rules: default
+[gosec] 2026/12/05 19:31:37 Excluding rules: default
+[gosec] 2026/12/05 19:31:37 Including analyzers: default
+[gosec] 2026/12/05 19:31:37 Excluding analyzers: default
+[gosec] 2026/12/05 19:31:37 Import directory: /home/absolutionn/e2ee-chat/internal/room
+[gosec] 2026/12/05 19:31:37 Import directory: /home/absolutionn/e2ee-chat/cmd/server
+[gosec] 2026/12/05 19:31:37 Import directory: /home/absolutionn/e2ee-chat/internal/server
+[gosec] 2026/12/05 19:31:37 Checking package: room
+[gosec] 2026/12/05 19:31:37 Checking file: /home/absolutionn/e2ee-chat/internal/room/manager.go
+[gosec] 2026/12/05 19:31:37 Checking package: main
+[gosec] 2026/12/05 19:31:37 Checking file: /home/absolutionn/e2ee-chat/cmd/server/main.go
+[gosec] 2026/12/05 19:31:37 Checking package: server
+[gosec] 2026/12/05 19:31:37 Checking file: /home/absolutionn/e2ee-chat/internal/server/http.go
+Results:
+
+
+[[30;43m/home/absolutionn/e2ee-chat/cmd/server/main.go:23[0m] - G114 (CWE-676): Use of net/http serve function that has no support for setting timeouts (Confidence: HIGH, Severity: MEDIUM)
+    22: 	log.Printf("listening on http://%s", addr)
+  > 23: 	if err := http.ListenAndServe(addr, srv.Router()); err != nil {
+    24: 		log.Fatal(err)
+
+Autofix: 
+
+[[37;40m/home/absolutionn/e2ee-chat/cmd/server/main.go:22[0m] - G706 (CWE-117): Log injection via taint analysis: log.Printf (Confidence: HIGH, Severity: LOW)
+    21: 	srv := server.New(room.NewManager(), webDir)
+  > 22: 	log.Printf("listening on http://%s", addr)
+    23: 	if err := http.ListenAndServe(addr, srv.Router()); err != nil {
+
+Autofix: 
+
+[1;36mSummary:[0m
+  Gosec  : dev
+  Files  : 3
+  Lines  : 317
+  Nosec  : 0
+  Issues : [1;31m2[0m
+

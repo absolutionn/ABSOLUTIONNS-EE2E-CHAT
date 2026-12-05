@@ -1,0 +1,13 @@
+[gosec] 2026/12/05 19:31:37 Including rules: default
+[gosec] 2026/12/05 19:31:37 Excluding rules: default
+[gosec] 2026/12/05 19:31:37 Including analyzers: default
+[gosec] 2026/12/05 19:31:37 Excluding analyzers: default
+[gosec] 2026/12/05 19:31:37 Import directory: /home/absolutionn/e2ee-chat/cmd/server
+[gosec] 2026/12/05 19:31:37 Import directory: /home/absolutionn/e2ee-chat/internal/server
+[gosec] 2026/12/05 19:31:37 Import directory: /home/absolutionn/e2ee-chat/internal/room
+[gosec] 2026/12/05 19:31:37 Checking package: room
+[gosec] 2026/12/05 19:31:37 Checking file: /home/absolutionn/e2ee-chat/internal/room/manager.go
+[gosec] 2026/12/05 19:31:37 Checking package: server
+[gosec] 2026/12/05 19:31:37 Checking file: /home/absolutionn/e2ee-chat/internal/server/http.go
+[gosec] 2026/12/05 19:31:37 Checking package: main
+[gosec] 2026/12/05 19:31:37 Checking file: /home/absolutionn/e2ee-chat/cmd/server/main.go

@@ -1,0 +1,44 @@
+{
+	"Golang errors": {},
+	"Issues": [
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "/home/absolutionn/e2ee-chat/cmd/server/main.go",
+			"code": "79: \n80: \tlog.Printf(\"listening on loopback port %d (local test mode)\", port)\n81: \tif err := httpSrv.ListenAndServe(); err != nil {\n",
+			"line": "80",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "/home/absolutionn/e2ee-chat/cmd/server/main.go",
+			"code": "72: \t\thttpSrv.TLSConfig = \u0026tls.Config{MinVersion: tls.VersionTLS12}\n73: \t\tlog.Printf(\"listening with TLS on port %d\", port)\n74: \t\tif err := httpSrv.ListenAndServeTLS(certFile, keyFile); err != nil {\n",
+			"line": "73",
+			"column": "13",
+			"nosec": false,
+			"suppressions": null
+		}
+	],
+	"Stats": {
+		"files": 3,
+		"lines": 410,
+		"nosec": 0,
+		"found": 2
+	},
+	"GosecVersion": "dev"
+}

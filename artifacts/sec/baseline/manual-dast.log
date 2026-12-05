@@ -1,0 +1,44 @@
+=== MANUAL-1: Response headers on GET / ===
+HTTP/1.1 200 OK
+Accept-Ranges: bytes
+Content-Length: 851
+Content-Type: text/html; charset=utf-8
+Last-Modified: Sun, 22 Nov 2026 16:52:21 GMT
+Date: Sat, 05 Dec 2026 17:46:55 GMT
+
+=== MANUAL-2: Disallowed method GET /api/rooms (expect 405) ===
+HTTP/1.1 404 Not Found
+Content-Type: text/plain; charset=utf-8
+X-Content-Type-Options: nosniff
+Date: Sat, 05 Dec 2026 17:46:55 GMT
+Content-Length: 19
+
+404 page not found
+=== MANUAL-3: Path traversal probe GET /../../etc/passwd ===
+HTTP/1.1 307 Temporary Redirect
+Content-Type: text/html; charset=utf-8
+Location: /etc/passwd
+Date: Sat, 05 Dec 2026 17:46:55 GMT
+Content-Length: 47
+
+<a href="/etc/passwd">Temporary Redirect</a>.
+
+=== MANUAL-4: Missing room WS upgrade (expect 404) ===
+HTTP/1.1 404 Not Found
+Content-Type: text/plain; charset=utf-8
+X-Content-Type-Options: nosniff
+Date: Sat, 05 Dec 2026 17:46:55 GMT
+Content-Length: 15
+
+room not found
+=== MANUAL-5: Create room + forged cross-origin WS upgrade (CSWSH check) ===
+Created synthetic room: ea85a193622550a2a6b56ee61c49e52c
+=== MANUAL-5 (re-run with 3s timeout): Forged Origin CSWSH probe ===
+Created synthetic room: 82a4be97e3820f743c19bffc620e44d3
+HTTP/1.1 101 Switching Protocols
+Connection: Upgrade
+Sec-Websocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=
+Upgrade: websocket
+Date: Sat, 05 Dec 2026 18:27:01 GMT
+
+Å{"peers":1,"type":"status"}

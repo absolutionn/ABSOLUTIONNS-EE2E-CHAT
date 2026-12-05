@@ -1,0 +1,61 @@
+=== MANUAL-1: Response headers on GET / ===
+HTTP/1.1 200 OK
+Accept-Ranges: bytes
+Content-Length: 898
+Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+Content-Type: text/html; charset=utf-8
+Last-Modified: Sat, 05 Dec 2026 18:50:57 GMT
+Referrer-Policy: no-referrer
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Date: Sat, 05 Dec 2026 19:21:24 GMT
+
+=== MANUAL-2: Disallowed method GET /api/rooms (expect 405) ===
+HTTP/1.1 405 Method Not Allowed
+Allow: POST
+Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+Content-Type: text/plain; charset=utf-8
+Referrer-Policy: no-referrer
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Date: Sat, 05 Dec 2026 19:21:24 GMT
+Content-Length: 19
+
+method not allowed
+=== MANUAL-3: Path traversal probe GET /../../etc/passwd ===
+HTTP/1.1 307 Temporary Redirect
+Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+Content-Type: text/html; charset=utf-8
+Location: /etc/passwd
+Referrer-Policy: no-referrer
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Date: Sat, 05 Dec 2026 19:21:24 GMT
+Content-Length: 47
+
+<a href="/etc/passwd">Temporary Redirect</a>.
+
+=== MANUAL-4: Missing room WS upgrade (expect 404) ===
+HTTP/1.1 404 Not Found
+Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+Content-Type: text/plain; charset=utf-8
+Referrer-Policy: no-referrer
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Date: Sat, 05 Dec 2026 19:21:24 GMT
+Content-Length: 15
+
+room not found
+=== MANUAL-5: Forged cross-origin WS upgrade (expect 403 CSWSH block) ===
+Created synthetic room: e2de0a64cf138c150fc0da762a571c6e
+HTTP/1.1 403 Forbidden
+Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+Content-Type: text/plain; charset=utf-8
+Referrer-Policy: no-referrer
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Date: Sat, 05 Dec 2026 19:21:24 GMT
+Content-Length: 32
+
+cross-origin websocket rejected
+

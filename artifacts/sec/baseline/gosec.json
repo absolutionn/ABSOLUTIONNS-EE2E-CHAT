@@ -1,0 +1,44 @@
+{
+	"Golang errors": {},
+	"Issues": [
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "676",
+				"url": "https://cwe.mitre.org/data/definitions/676.html"
+			},
+			"rule_id": "G114",
+			"details": "Use of net/http serve function that has no support for setting timeouts",
+			"file": "/home/absolutionn/e2ee-chat/cmd/server/main.go",
+			"code": "22: \tlog.Printf(\"listening on http://%s\", addr)\n23: \tif err := http.ListenAndServe(addr, srv.Router()); err != nil {\n24: \t\tlog.Fatal(err)\n",
+			"line": "23",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "/home/absolutionn/e2ee-chat/cmd/server/main.go",
+			"code": "21: \tsrv := server.New(room.NewManager(), webDir)\n22: \tlog.Printf(\"listening on http://%s\", addr)\n23: \tif err := http.ListenAndServe(addr, srv.Router()); err != nil {\n",
+			"line": "22",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null
+		}
+	],
+	"Stats": {
+		"files": 3,
+		"lines": 317,
+		"nosec": 0,
+		"found": 2
+	},
+	"GosecVersion": "dev"
+}

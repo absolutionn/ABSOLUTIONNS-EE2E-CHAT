@@ -1,0 +1,68 @@
+Found Java version 27.0.1.1
+Available memory: 15345 MB
+Using JVM args: -Xmx3836m
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::allocateMemory has been called by io.netty.util.internal.PlatformDependent0$2 (file:/home/absolutionn/.ZAP/plugin/network-beta-0.33.0.zap)
+WARNING: Please consider reporting this to the maintainers of class io.netty.util.internal.PlatformDependent0$2
+WARNING: sun.misc.Unsafe::allocateMemory will be removed in a future release
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by com.oracle.truffle.polyglot.JDKSupport in an unnamed module (file:/home/absolutionn/.ZAP/addOnData/graaljs/0.14.0/libs/truffle-api-25.0.2.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+Job requestor set user = 
+Job requestor set url = http://127.0.0.1:18080/
+Job requestor set method = GET
+Job requestor set url = http://127.0.0.1:18080/health
+Job requestor set method = GET
+Job requestor set url = http://127.0.0.1:18080/app.js
+Job requestor set method = GET
+Job requestor set url = http://127.0.0.1:18080/crypto.js
+Job requestor set method = GET
+Job requestor set url = http://127.0.0.1:18080/api/rooms
+Job requestor set method = POST
+Job requestor set url = http://127.0.0.1:18080/ws?room=nonexistent
+Job requestor set method = GET
+Job spider set context = e2ee-chat
+Job spider set maxDuration = 1
+Job spider set maxDepth = 3
+Job passiveScan-wait set maxDuration = 2
+Job activeScan set context = e2ee-chat
+Job activeScan set maxRuleDurationInMins = 1
+Job activeScan set maxScanDurationInMins = 3
+Job activeScan set threadPerHost = 2
+Job report set template = traditional-json
+Job report set reportDir = ${ZAP_REPORT_DIR}
+Job report set reportFile = zap-report
+Job report set template = traditional-html
+Job report set reportDir = ${ZAP_REPORT_DIR}
+Job report set reportFile = zap-report
+Job report set template = sarif-json
+Job report set reportDir = ${ZAP_REPORT_DIR}
+Job report set reportFile = zap-report
+Job requestor started
+Job requestor requesting URL http://127.0.0.1:18080/
+Job requestor requesting URL http://127.0.0.1:18080/health
+Job requestor requesting URL http://127.0.0.1:18080/app.js
+Job requestor requesting URL http://127.0.0.1:18080/crypto.js
+Job requestor requesting URL http://127.0.0.1:18080/api/rooms
+Job requestor requesting URL http://127.0.0.1:18080/ws?room=nonexistent
+Job requestor finished, time taken: 00:00:00
+Job spider started
+Job spider requesting URL http://127.0.0.1:18080
+Job spider found 10 URLs
+Job spider finished, time taken: 00:00:00
+Job passiveScan-wait started
+Job passiveScan-wait finished, time taken: 00:00:02
+Job activeScan started
+Job activeScan finished, time taken: 00:00:44
+Job report started
+Job report generated report /home/absolutionn/e2ee-chat/artifacts/sec/baseline/zap-report.json
+Job report finished, time taken: 00:00:00
+Job report started
+Job report generated report /home/absolutionn/e2ee-chat/artifacts/sec/baseline/zap-report.html
+Job report finished, time taken: 00:00:00
+Job report started
+Job report generated report /home/absolutionn/e2ee-chat/artifacts/sec/baseline/zap-report.json
+Job report finished, time taken: 00:00:00
+Automation plan succeeded!

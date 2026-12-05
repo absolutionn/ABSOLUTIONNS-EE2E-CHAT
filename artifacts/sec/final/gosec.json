@@ -1,0 +1,11 @@
+{
+	"Golang errors": {},
+	"Issues": [],
+	"Stats": {
+		"files": 3,
+		"lines": 410,
+		"nosec": 2,
+		"found": 0
+	},
+	"GosecVersion": "dev"
+}

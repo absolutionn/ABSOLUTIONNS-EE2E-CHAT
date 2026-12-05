@@ -1,0 +1,37 @@
+[gosec] 2026/12/05 21:02:57 Including rules: default
+[gosec] 2026/12/05 21:02:57 Excluding rules: default
+[gosec] 2026/12/05 21:02:57 Including analyzers: default
+[gosec] 2026/12/05 21:02:57 Excluding analyzers: default
+[gosec] 2026/12/05 21:02:57 Import directory: /home/absolutionn/e2ee-chat/cmd/server
+[gosec] 2026/12/05 21:02:57 Import directory: /home/absolutionn/e2ee-chat/internal/server
+[gosec] 2026/12/05 21:02:57 Import directory: /home/absolutionn/e2ee-chat/internal/room
+[gosec] 2026/12/05 21:02:57 Checking package: room
+[gosec] 2026/12/05 21:02:57 Checking file: /home/absolutionn/e2ee-chat/internal/room/manager.go
+[gosec] 2026/12/05 21:02:57 Checking package: main
+[gosec] 2026/12/05 21:02:57 Checking file: /home/absolutionn/e2ee-chat/cmd/server/main.go
+[gosec] 2026/12/05 21:02:57 Checking package: server
+[gosec] 2026/12/05 21:02:57 Checking file: /home/absolutionn/e2ee-chat/internal/server/http.go
+Results:
+
+
+[[37;40m/home/absolutionn/e2ee-chat/cmd/server/main.go:80[0m] - G706 (CWE-117): Log injection via taint analysis: log.Printf (Confidence: HIGH, Severity: LOW)
+    79: 
+  > 80: 	log.Printf("listening on loopback port %d (local test mode)", port)
+    81: 	if err := httpSrv.ListenAndServe(); err != nil {
+
+Autofix: 
+
+[[37;40m/home/absolutionn/e2ee-chat/cmd/server/main.go:73[0m] - G706 (CWE-117): Log injection via taint analysis: log.Printf (Confidence: HIGH, Severity: LOW)
+    72: 		httpSrv.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12}
+  > 73: 		log.Printf("listening with TLS on port %d", port)
+    74: 		if err := httpSrv.ListenAndServeTLS(certFile, keyFile); err != nil {
+
+Autofix: 
+
+[1;36mSummary:[0m
+  Gosec  : dev
+  Files  : 3
+  Lines  : 410
+  Nosec  : 0
+  Issues : [1;31m2[0m
+

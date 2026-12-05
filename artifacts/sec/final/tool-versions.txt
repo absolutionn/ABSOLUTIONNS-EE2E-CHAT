@@ -1,0 +1,7 @@
+go: go version go1.27.4-X:nodwarf5 linux/amd64
+node: v26.13.1
+gosec: Version: dev Git tag:  Build date:  
+semgrep: 1.188.0
+govulncheck: Go: go1.27.4-X:nodwarf5
+gitleaks: version is set by build process
+zaproxy: zaproxy 2.17.0-4
