@@ -5,13 +5,17 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"net/url"
 	"strconv"
+	"strings"
 	"sync/atomic"
 	"time"
 
 	"e2ee-chat/internal/room"
 	"github.com/coder/websocket"
 )
+
+const cspPolicy = "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 
 type Envelope struct {
 	Type string          `json:"type"`
@@ -27,15 +31,38 @@ type Server struct {
 
 func New(mgr *room.Manager, webDir string) *Server { return &Server{mgr: mgr, webDir: webDir} }
 
+func securityHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("X-Frame-Options", "DENY")
+		h.Set("Referrer-Policy", "no-referrer")
+		h.Set("Content-Security-Policy", cspPolicy)
+		next.ServeHTTP(w, r)
+	})
+}
+
+func isSameOrigin(r *http.Request) bool {
+	origin := r.Header.Get("Origin")
+	if origin == "" {
+		return true
+	}
+	u, err := url.Parse(origin)
+	if err != nil || u.Host == "" {
+		return false
+	}
+	return strings.EqualFold(u.Host, r.Host)
+}
+
 func (s *Server) Router() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", s.handleHealth)
-	mux.HandleFunc("POST /api/rooms", s.handleCreateRoom)
+	mux.HandleFunc("/api/rooms", s.handleCreateRoom)
 	mux.HandleFunc("GET /ws", s.handleWS)
 	if s.webDir != "" {
 		mux.Handle("/", http.FileServer(http.Dir(s.webDir)))
 	}
-	return mux
+	return securityHeaders(mux)
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, _ *http.Request) {
@@ -44,7 +71,12 @@ func (s *Server) handleHealth(w http.ResponseWriter, _ *http.Request) {
 	_, _ = w.Write([]byte(`{"status":"ok"}`))
 }
 
-func (s *Server) handleCreateRoom(w http.ResponseWriter, _ *http.Request) {
+func (s *Server) handleCreateRoom(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		w.Header().Set("Allow", http.MethodPost)
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
 	id, err := s.mgr.CreateRoom()
 	if err != nil {
 		http.Error(w, "failed to create room", http.StatusInternalServerError)
@@ -59,6 +91,10 @@ func (s *Server) handleCreateRoom(w http.ResponseWriter, _ *http.Request) {
 }
 
 func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
+	if !isSameOrigin(r) {
+		http.Error(w, "cross-origin websocket rejected", http.StatusForbidden)
+		return
+	}
 	roomID := r.URL.Query().Get("room")
 	if roomID == "" {
 		http.Error(w, "missing room id", http.StatusBadRequest)
@@ -79,13 +115,12 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 	}
 	defer s.mgr.Leave(roomID, clientID)
 
-	conn, err := websocket.Accept(w, r, &websocket.AcceptOptions{
-		InsecureSkipVerify: true,
-	})
+	conn, err := websocket.Accept(w, r, nil)
 	if err != nil {
 		return
 	}
 	defer conn.Close(websocket.StatusNormalClosure, "")
+	conn.SetReadLimit(64 * 1024)
 
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()

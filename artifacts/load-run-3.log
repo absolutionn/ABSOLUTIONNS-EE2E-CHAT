@@ -14,49 +14,49 @@
               * default: 20 looping VUs for 15s (gracefulStop: 30s)
 
 
-running (01.0s), 20/20 VUs, 11103 complete and 0 interrupted iterations
+running (01.0s), 20/20 VUs, 11068 complete and 0 interrupted iterations
 default   [   7% ] 20 VUs  01.0s/15s
 
-running (02.0s), 20/20 VUs, 21532 complete and 0 interrupted iterations
+running (02.0s), 20/20 VUs, 21898 complete and 0 interrupted iterations
 default   [  13% ] 20 VUs  02.0s/15s
 
-running (03.0s), 20/20 VUs, 31949 complete and 0 interrupted iterations
+running (03.0s), 20/20 VUs, 32287 complete and 0 interrupted iterations
 default   [  20% ] 20 VUs  03.0s/15s
 
-running (04.0s), 20/20 VUs, 42588 complete and 0 interrupted iterations
+running (04.0s), 20/20 VUs, 42868 complete and 0 interrupted iterations
 default   [  27% ] 20 VUs  04.0s/15s
 
-running (05.0s), 20/20 VUs, 52993 complete and 0 interrupted iterations
+running (05.0s), 20/20 VUs, 53656 complete and 0 interrupted iterations
 default   [  33% ] 20 VUs  05.0s/15s
 
-running (06.0s), 20/20 VUs, 63650 complete and 0 interrupted iterations
+running (06.0s), 20/20 VUs, 64038 complete and 0 interrupted iterations
 default   [  40% ] 20 VUs  06.0s/15s
 
-running (07.0s), 20/20 VUs, 73834 complete and 0 interrupted iterations
+running (07.0s), 20/20 VUs, 74117 complete and 0 interrupted iterations
 default   [  47% ] 20 VUs  07.0s/15s
 
-running (08.0s), 20/20 VUs, 84200 complete and 0 interrupted iterations
+running (08.0s), 20/20 VUs, 84145 complete and 0 interrupted iterations
 default   [  53% ] 20 VUs  08.0s/15s
 
-running (09.0s), 20/20 VUs, 94344 complete and 0 interrupted iterations
+running (09.0s), 20/20 VUs, 94007 complete and 0 interrupted iterations
 default   [  60% ] 20 VUs  09.0s/15s
 
-running (10.0s), 20/20 VUs, 105249 complete and 0 interrupted iterations
+running (10.0s), 20/20 VUs, 104141 complete and 0 interrupted iterations
 default   [  67% ] 20 VUs  10.0s/15s
 
-running (11.0s), 20/20 VUs, 115362 complete and 0 interrupted iterations
+running (11.0s), 20/20 VUs, 114917 complete and 0 interrupted iterations
 default   [  73% ] 20 VUs  11.0s/15s
 
-running (12.0s), 20/20 VUs, 126433 complete and 0 interrupted iterations
+running (12.0s), 20/20 VUs, 124169 complete and 0 interrupted iterations
 default   [  80% ] 20 VUs  12.0s/15s
 
-running (13.0s), 20/20 VUs, 136119 complete and 0 interrupted iterations
+running (13.0s), 20/20 VUs, 134818 complete and 0 interrupted iterations
 default   [  87% ] 20 VUs  13.0s/15s
 
-running (14.0s), 20/20 VUs, 146566 complete and 0 interrupted iterations
+running (14.0s), 20/20 VUs, 145266 complete and 0 interrupted iterations
 default   [  93% ] 20 VUs  14.0s/15s
 
-running (15.0s), 20/20 VUs, 157482 complete and 0 interrupted iterations
+running (15.0s), 20/20 VUs, 155308 complete and 0 interrupted iterations
 default   [ 100% ] 20 VUs  15.0s/15s
 
 
@@ -66,7 +66,7 @@ default   [ 100% ] 20 VUs  15.0s/15s
     ✓ 'rate>0.99' rate=100.00%
 
     http_req_duration
-    ✓ 'p(95)<50' p(95)=1.65ms
+    ✓ 'p(95)<50' p(95)=1.67ms
 
     http_req_failed
     ✓ 'rate<0.01' rate=0.00%
@@ -74,9 +74,9 @@ default   [ 100% ] 20 VUs  15.0s/15s
 
   █ TOTAL RESULTS 
 
-    checks_total.......: 630212  42011.086465/s
-    checks_succeeded...: 100.00% 630212 out of 630212
-    checks_failed......: 0.00%   0 out of 630212
+    checks_total.......: 621524  41430.413449/s
+    checks_succeeded...: 100.00% 621524 out of 621524
+    checks_failed......: 0.00%   0 out of 621524
 
     ✓ create room status 201
     ✓ roomId returned
@@ -84,29 +84,29 @@ default   [ 100% ] 20 VUs  15.0s/15s
     ✓ received peers=1 status
 
     HTTP
-    http_req_duration..............: avg=698.64µs min=34.67µs  med=491.78µs max=49.04ms p(90)=1.3ms  p(95)=1.65ms
-      { expected_response:true }...: avg=698.64µs min=34.67µs  med=491.78µs max=49.04ms p(90)=1.3ms  p(95)=1.65ms
-    http_req_failed................: 0.00%  0 out of 157553
-    http_reqs......................: 157553 10502.771616/s
+    http_req_duration..............: avg=702.43µs min=34.96µs  med=502.39µs max=40.48ms p(90)=1.32ms p(95)=1.67ms
+      { expected_response:true }...: avg=702.43µs min=34.96µs  med=502.39µs max=40.48ms p(90)=1.32ms p(95)=1.67ms
+    http_req_failed................: 0.00%  0 out of 155381
+    http_reqs......................: 155381 10357.603362/s
 
     EXECUTION
-    iteration_duration.............: avg=1.89ms   min=276.86µs med=1.59ms   max=59.55ms p(90)=2.83ms p(95)=3.44ms
-    iterations.....................: 157553 10502.771616/s
+    iteration_duration.............: avg=1.92ms   min=280.89µs med=1.62ms   max=53.02ms p(90)=2.88ms p(95)=3.52ms
+    iterations.....................: 155381 10357.603362/s
     vus............................: 20     min=20          max=20
     vus_max........................: 20     min=20          max=20
 
     NETWORK
     data_received..................: 63 MB  4.2 MB/s
-    data_sent......................: 52 MB  3.5 MB/s
+    data_sent......................: 52 MB  3.4 MB/s
 
     WEBSOCKET
-    ws_connecting..................: avg=921.94µs min=97.55µs  med=699.27µs max=41.42ms p(90)=1.6ms  p(95)=2ms   
-    ws_msgs_received...............: 157553 10502.771616/s
-    ws_session_duration............: avg=1.09ms   min=138.76µs med=897.62µs max=52.36ms p(90)=1.78ms p(95)=2.2ms 
-    ws_sessions....................: 157553 10502.771616/s
+    ws_connecting..................: avg=940.29µs min=89.62µs  med=708.5µs  max=40.03ms p(90)=1.62ms p(95)=2.05ms
+    ws_msgs_received...............: 155381 10357.603362/s
+    ws_session_duration............: avg=1.11ms   min=136.86µs med=905.73µs max=40.15ms p(90)=1.81ms p(95)=2.26ms
+    ws_sessions....................: 155381 10357.603362/s
 
 
 
 
-running (15.0s), 00/20 VUs, 157553 complete and 0 interrupted iterations
+running (15.0s), 00/20 VUs, 155381 complete and 0 interrupted iterations
 default ✓ [ 100% ] 20 VUs  15s

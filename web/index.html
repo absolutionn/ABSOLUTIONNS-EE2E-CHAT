@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <title>E2EE Вебчат</title>
+  <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
   <div id="lobby">
@@ -12,7 +13,7 @@
     <p>URL кімнати: <code id="room-url"></code></p>
     <p>Статус: <span id="status">Підключення...</span></p>
     <p>Відбиток ключа співрозмовника: <code id="fingerprint">—</code></p>
-    <p id="error-box" style="color:red" hidden></p>
+    <p id="error-box" class="error-box" hidden></p>
     <ul id="messages"></ul>
     <form id="msg-form">
       <input id="msg-input" type="text" placeholder="Повідомлення" disabled />

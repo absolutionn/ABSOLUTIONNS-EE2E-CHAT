@@ -52,3 +52,61 @@ default   [  80% ] 20 VUs  12.0s/15s
 
 running (13.0s), 20/20 VUs, 136263 complete and 0 interrupted iterations
 default   [  87% ] 20 VUs  13.0s/15s
+
+running (14.0s), 20/20 VUs, 147150 complete and 0 interrupted iterations
+default   [  93% ] 20 VUs  14.0s/15s
+
+running (15.0s), 20/20 VUs, 157305 complete and 0 interrupted iterations
+default   [ 100% ] 20 VUs  15.0s/15s
+
+
+  █ THRESHOLDS 
+
+    checks
+    ✓ 'rate>0.99' rate=100.00%
+
+    http_req_duration
+    ✓ 'p(95)<50' p(95)=1.67ms
+
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 629464  41916.35307/s
+    checks_succeeded...: 100.00% 629464 out of 629464
+    checks_failed......: 0.00%   0 out of 629464
+
+    ✓ create room status 201
+    ✓ roomId returned
+    ✓ ws upgrade 101
+    ✓ received peers=1 status
+
+    HTTP
+    http_req_duration..............: avg=693.32µs min=31.91µs  med=486.25µs max=27.08ms p(90)=1.31ms p(95)=1.67ms
+      { expected_response:true }...: avg=693.32µs min=31.91µs  med=486.25µs max=27.08ms p(90)=1.31ms p(95)=1.67ms
+    http_req_failed................: 0.00%  0 out of 157366
+    http_reqs......................: 157366 10479.088267/s
+
+    EXECUTION
+    iteration_duration.............: avg=1.89ms   min=252.24µs med=1.58ms   max=48.75ms p(90)=2.85ms p(95)=3.56ms
+    iterations.....................: 157366 10479.088267/s
+    vus............................: 20     min=20          max=20
+    vus_max........................: 20     min=20          max=20
+
+    NETWORK
+    data_received..................: 63 MB  4.2 MB/s
+    data_sent......................: 52 MB  3.5 MB/s
+
+    WEBSOCKET
+    ws_connecting..................: avg=926.51µs min=85.42µs  med=696.6µs  max=36.48ms p(90)=1.6ms  p(95)=2.02ms
+    ws_msgs_received...............: 157366 10479.088267/s
+    ws_session_duration............: avg=1.1ms    min=136.09µs med=888.93µs max=36.7ms  p(90)=1.78ms p(95)=2.24ms
+    ws_sessions....................: 157366 10479.088267/s
+
+
+
+
+running (15.0s), 00/20 VUs, 157366 complete and 0 interrupted iterations
+default ✓ [ 100% ] 20 VUs  15s

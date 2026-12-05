@@ -1,0 +1,59 @@
+env:
+  contexts:
+    - name: "e2ee-chat"
+      urls:
+        - "http://127.0.0.1:18080"
+      includePaths:
+        - "http://127.0.0.1:18080/.*"
+      excludePaths: []
+  parameters:
+    failOnError: true
+    failOnWarning: false
+    progressToStdout: true
+
+jobs:
+  - type: requestor
+    parameters:
+      user: ""
+    requests:
+      - url: "http://127.0.0.1:18080/"
+        method: "GET"
+      - url: "http://127.0.0.1:18080/health"
+        method: "GET"
+      - url: "http://127.0.0.1:18080/app.js"
+        method: "GET"
+      - url: "http://127.0.0.1:18080/crypto.js"
+        method: "GET"
+      - url: "http://127.0.0.1:18080/api/rooms"
+        method: "POST"
+      - url: "http://127.0.0.1:18080/ws?room=nonexistent"
+        method: "GET"
+  - type: spider
+    parameters:
+      context: "e2ee-chat"
+      maxDuration: 1
+      maxDepth: 3
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 2
+  - type: activeScan
+    parameters:
+      context: "e2ee-chat"
+      maxRuleDurationInMins: 1
+      maxScanDurationInMins: 3
+      threadPerHost: 2
+  - type: report
+    parameters:
+      template: "traditional-json"
+      reportDir: "${ZAP_REPORT_DIR}"
+      reportFile: "zap-report"
+  - type: report
+    parameters:
+      template: "traditional-html"
+      reportDir: "${ZAP_REPORT_DIR}"
+      reportFile: "zap-report"
+  - type: report
+    parameters:
+      template: "sarif-json"
+      reportDir: "${ZAP_REPORT_DIR}"
+      reportFile: "zap-sarif"
