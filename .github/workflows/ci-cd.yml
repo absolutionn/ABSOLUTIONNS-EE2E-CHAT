@@ -1,0 +1,330 @@
+name: CI/CD Pipeline (Lab 12)
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: absolutionn/absolutionns-ee2e-chat
+
+jobs:
+  test-unit:
+    name: Unit Tests (Go + JS)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: ci-unit-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Run unit tests and coverage
+        run: ./scripts/test-unit.sh
+      - name: Upload unit artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-reports-${{ github.run_id }}
+          path: |
+            artifacts/unit-go.log
+            artifacts/unit-js.log
+            artifacts/coverage-go.out
+            artifacts/coverage-go.txt
+          retention-days: 7
+          if-no-files-found: warn
+
+  test-integration:
+    name: Integration & Security Tests (-race)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: ci-integration-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Run integration + security regression tests
+        run: ./scripts/test-integration.sh
+      - name: Upload integration artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-reports-${{ github.run_id }}
+          path: artifacts/integration.json
+          retention-days: 7
+          if-no-files-found: warn
+
+  test-e2e:
+    name: E2E Tests (Playwright Chromium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: ci-e2e-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Install Playwright Chromium
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Run E2E test suite
+        run: ./scripts/test-e2e.sh
+      - name: Upload E2E artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-reports-${{ github.run_id }}
+          path: |
+            artifacts/e2e.log
+            artifacts/e2e-server.log
+          retention-days: 7
+          if-no-files-found: warn
+
+  sast-sca-secrets:
+    name: SAST, SCA & Secret Scanning
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: ci-sast-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Install SAST, SCA & Gitleaks tools
+        run: |
+          go install github.com/securego/gosec/v2/cmd/gosec@latest
+          go install golang.org/x/vuln/cmd/govulncheck@latest
+          mkdir -p "$HOME/.local/bin"
+          pipx install semgrep==1.188.0 || pipx install semgrep
+          curl -fsSL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz \
+            | tar -xz -C "$HOME/.local/bin" gitleaks
+      - name: Run SAST, SCA & Gitleaks policy gate
+        run: ./scripts/test-security-sast.sh artifacts/sec/ci
+      - name: Upload security scan reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sast-reports-${{ github.run_id }}
+          path: artifacts/sec/ci/
+          retention-days: 7
+          if-no-files-found: warn
+
+  build-and-verify:
+    name: Build & Verify Container Image
+    needs: [test-unit, test-integration, test-e2e, sast-sca-secrets]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      image_id: ${{ steps.meta.outputs.image_id }}
+      image_size: ${{ steps.meta.outputs.image_size }}
+      short_sha: ${{ steps.meta.outputs.short_sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Build single linux/amd64 container image
+        id: meta
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          BUILD_TIME="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          LOCAL_TAG="e2ee-chat:sha-${SHORT_SHA}"
+
+          docker build --platform linux/amd64 \
+            --build-arg GIT_COMMIT="${GITHUB_SHA}" \
+            --build-arg BUILD_TIME="${BUILD_TIME}" \
+            -t "${LOCAL_TAG}" .
+
+          IMAGE_ID="$(docker image inspect -f '{{.Id}}' "${LOCAL_TAG}")"
+          IMAGE_SIZE="$(docker image inspect -f '{{.Size}}' "${LOCAL_TAG}")"
+          echo "Built image: tag=${LOCAL_TAG} id=${IMAGE_ID} size=${IMAGE_SIZE}"
+
+          echo "short_sha=${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+          echo "image_id=${IMAGE_ID}" >> "$GITHUB_OUTPUT"
+          echo "image_size=${IMAGE_SIZE}" >> "$GITHUB_OUTPUT"
+          echo "local_tag=${LOCAL_TAG}" >> "$GITHUB_OUTPUT"
+      - name: Run container & execute smoke verification
+        run: |
+          mkdir -p artifacts/container
+          LOCAL_TAG="${{ steps.meta.outputs.local_tag }}"
+          CID=$(docker run -d --rm -p 127.0.0.1:18080:8080 \
+            -e PORT=8080 -e TRUST_PROXY_TLS=true \
+            "${LOCAL_TAG}")
+          trap 'docker logs "$CID" > artifacts/container/container.log 2>&1 || true; docker stop "$CID" >/dev/null 2>&1 || true' EXIT
+
+          ./scripts/smoke.sh "http://127.0.0.1:18080" "${GITHUB_SHA}" 30 \
+            | tee artifacts/container/smoke-local.log
+      - name: Export verified image artifact (no rebuild in publish)
+        run: |
+          mkdir -p artifacts/image
+          docker save "${{ steps.meta.outputs.local_tag }}" | gzip > artifacts/image/e2ee-chat.tar.gz
+          ls -lh artifacts/image/e2ee-chat.tar.gz
+      - name: Upload verified image tarball (1-day retention)
+        uses: actions/upload-artifact@v4
+        with:
+          name: verified-image-${{ github.run_id }}
+          path: artifacts/image/e2ee-chat.tar.gz
+          retention-days: 1
+      - name: Upload container verification logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: container-verify-logs-${{ github.run_id }}
+          path: artifacts/container/
+          retention-days: 7
+          if-no-files-found: warn
+
+  publish:
+    name: Publish Verified Image to GHCR
+    needs: [build-and-verify]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+      image_ref: ${{ steps.push.outputs.image_ref }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Download exact verified image artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: verified-image-${{ github.run_id }}
+          path: artifacts/image
+      - name: Load image & verify Image ID matches build-and-verify
+        run: |
+          gunzip -c artifacts/image/e2ee-chat.tar.gz | docker load
+          LOCAL_TAG="e2ee-chat:sha-${{ needs.build-and-verify.outputs.short_sha }}"
+          LOADED_ID="$(docker image inspect -f '{{.Id}}' "${LOCAL_TAG}")"
+          echo "Expected ID: ${{ needs.build-and-verify.outputs.image_id }}"
+          echo "Loaded ID  : ${LOADED_ID}"
+          test "${LOADED_ID}" = "${{ needs.build-and-verify.outputs.image_id }}"
+      - name: Log in to GHCR using GITHUB_TOKEN
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Tag, push & capture immutable registry digest
+        id: push
+        run: |
+          SHORT_SHA="${{ needs.build-and-verify.outputs.short_sha }}"
+          LOCAL_TAG="e2ee-chat:sha-${SHORT_SHA}"
+          REMOTE_SHA_TAG="${REGISTRY}/${IMAGE_NAME}:sha-${SHORT_SHA}"
+          REMOTE_LATEST="${REGISTRY}/${IMAGE_NAME}:latest"
+
+          docker tag "${LOCAL_TAG}" "${REMOTE_SHA_TAG}"
+          docker tag "${LOCAL_TAG}" "${REMOTE_LATEST}"
+          docker push "${REMOTE_SHA_TAG}"
+          docker push "${REMOTE_LATEST}"
+
+          REPO_DIGEST="$(docker image inspect -f '{{index .RepoDigests 0}}' "${REMOTE_SHA_TAG}")"
+          DIGEST="${REPO_DIGEST#*@}"
+          echo "Published digest: ${DIGEST}"
+          echo "digest=${DIGEST}" >> "$GITHUB_OUTPUT"
+          echo "image_ref=${REGISTRY}/${IMAGE_NAME}@${DIGEST}" >> "$GITHUB_OUTPUT"
+
+          mkdir -p artifacts/publish
+          cat << JSON > artifacts/publish/image-metadata.json
+          {
+            "runId": "${GITHUB_RUN_ID}",
+            "commit": "${GITHUB_SHA}",
+            "shortSha": "${SHORT_SHA}",
+            "localImageId": "${{ needs.build-and-verify.outputs.image_id }}",
+            "imageSizeBytes": ${{ needs.build-and-verify.outputs.image_size }},
+            "tag": "${REMOTE_SHA_TAG}",
+            "digest": "${DIGEST}",
+            "imageRef": "${REGISTRY}/${IMAGE_NAME}@${DIGEST}"
+          }
+          JSON
+      - name: Pull back by immutable digest & re-run smoke check
+        run: |
+          IMAGE_REF="${{ steps.push.outputs.image_ref }}"
+          docker rmi -f "e2ee-chat:sha-${{ needs.build-and-verify.outputs.short_sha }}" || true
+          docker pull "${IMAGE_REF}"
+          CID=$(docker run -d --rm -p 127.0.0.1:18080:8080 \
+            -e PORT=8080 -e TRUST_PROXY_TLS=true "${IMAGE_REF}")
+          trap 'docker stop "$CID" >/dev/null 2>&1 || true' EXIT
+          ./scripts/smoke.sh "http://127.0.0.1:18080" "${GITHUB_SHA}" 30 \
+            | tee artifacts/publish/smoke-digest.log
+      - name: Upload publish proof
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: publish-proof-${{ github.run_id }}
+          path: artifacts/publish/
+          retention-days: 14
+
+  deploy:
+    name: Deploy Verified Digest to Render
+    needs: [publish]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Deploy exact digest via Render API and wait for live
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
+        run: |
+          ./scripts/render-deploy.sh "${{ needs.publish.outputs.image_ref }}" artifacts/deploy/deploy-result.json
+      - name: Post-deploy smoke verification (version, readiness, WS, cleanup)
+        env:
+          DEPLOY_URL: ${{ vars.RENDER_APP_URL }}
+        run: |
+          ./scripts/smoke.sh "${DEPLOY_URL}" "${GITHUB_SHA}" 120 \
+            | tee artifacts/deploy/post-deploy-smoke.log
+      - name: Upload deployment & smoke proof
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deploy-proof-${{ github.run_id }}
+          path: artifacts/deploy/
+          retention-days: 14

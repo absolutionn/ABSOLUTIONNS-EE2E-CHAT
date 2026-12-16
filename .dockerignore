@@ -1,0 +1,16 @@
+.git
+.github
+.gitignore
+.gitleaks.toml
+.env
+.env.*
+artifacts/
+configs/
+node_modules/
+scripts/
+tests/
+web/*.test.mjs
+*.docx
+*.pdf
+*.md
+Dockerfile

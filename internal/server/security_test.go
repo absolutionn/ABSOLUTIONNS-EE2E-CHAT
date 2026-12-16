@@ -89,3 +89,45 @@ func TestCrossOriginWebSocketRejected(t *testing.T) {
 		t.Fatalf("ActiveRooms = %d after rejected cross-origin probe, want 1 (room preserved)", mgr.ActiveRooms())
 	}
 }
+
+func TestVersionAndReadinessEndpoints(t *testing.T) {
+	mgr := room.NewManager()
+	srv := NewWithBuildInfo(mgr, "../../web", BuildInfo{
+		Version:   "1.0.0",
+		Commit:    "abc1234",
+		BuildTime: "2026-12-16T00:00:00Z",
+	})
+	ts := httptest.NewServer(srv.Router())
+	defer ts.Close()
+
+	resp, err := http.Get(ts.URL + "/version")
+	if err != nil {
+		t.Fatalf("GET /version failed: %v", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("GET /version status = %d, want 200", resp.StatusCode)
+	}
+
+	rResp, err := http.Get(ts.URL + "/ready")
+	if err != nil {
+		t.Fatalf("GET /ready failed: %v", err)
+	}
+	rResp.Body.Close()
+	if rResp.StatusCode != http.StatusOK {
+		t.Fatalf("GET /ready status = %d, want 200", rResp.StatusCode)
+	}
+
+	badSrv := New(mgr, "/nonexistent-web-dir")
+	badTS := httptest.NewServer(badSrv.Router())
+	defer badTS.Close()
+
+	badResp, err := http.Get(badTS.URL + "/ready")
+	if err != nil {
+		t.Fatalf("GET /ready (bad webDir) failed: %v", err)
+	}
+	badResp.Body.Close()
+	if badResp.StatusCode != http.StatusServiceUnavailable {
+		t.Fatalf("GET /ready (missing assets) status = %d, want 503", badResp.StatusCode)
+	}
+}

@@ -6,6 +6,8 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -17,6 +19,12 @@ import (
 
 const cspPolicy = "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 
+type BuildInfo struct {
+	Version   string `json:"version"`
+	Commit    string `json:"commit"`
+	BuildTime string `json:"buildTime"`
+}
+
 type Envelope struct {
 	Type string          `json:"type"`
 	ID   string          `json:"id,omitempty"`
@@ -26,10 +34,26 @@ type Envelope struct {
 type Server struct {
 	mgr       *room.Manager
 	webDir    string
+	build     BuildInfo
 	clientSeq atomic.Uint64
 }
 
-func New(mgr *room.Manager, webDir string) *Server { return &Server{mgr: mgr, webDir: webDir} }
+func New(mgr *room.Manager, webDir string) *Server {
+	return NewWithBuildInfo(mgr, webDir, BuildInfo{Version: "1.0.0", Commit: "dev", BuildTime: "unknown"})
+}
+
+func NewWithBuildInfo(mgr *room.Manager, webDir string, info BuildInfo) *Server {
+	if info.Version == "" {
+		info.Version = "1.0.0"
+	}
+	if info.Commit == "" {
+		info.Commit = "dev"
+	}
+	if info.BuildTime == "" {
+		info.BuildTime = "unknown"
+	}
+	return &Server{mgr: mgr, webDir: webDir, build: info}
+}
 
 func securityHeaders(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -57,6 +81,8 @@ func isSameOrigin(r *http.Request) bool {
 func (s *Server) Router() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", s.handleHealth)
+	mux.HandleFunc("GET /ready", s.handleReady)
+	mux.HandleFunc("GET /version", s.handleVersion)
 	mux.HandleFunc("/api/rooms", s.handleCreateRoom)
 	mux.HandleFunc("GET /ws", s.handleWS)
 	if s.webDir != "" {
@@ -69,6 +95,34 @@ func (s *Server) handleHealth(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write([]byte(`{"status":"ok"}`))
+}
+
+func (s *Server) handleReady(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	if s.mgr == nil {
+		w.WriteHeader(http.StatusServiceUnavailable)
+		_, _ = w.Write([]byte(`{"status":"not_ready","reason":"room_manager_nil"}`))
+		return
+	}
+	if s.webDir != "" {
+		if _, err := os.Stat(filepath.Join(s.webDir, "index.html")); err != nil {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			_, _ = w.Write([]byte(`{"status":"not_ready","reason":"web_assets_missing"}`))
+			return
+		}
+	}
+	w.WriteHeader(http.StatusOK)
+	_ = json.NewEncoder(w).Encode(map[string]any{
+		"status":      "ready",
+		"commit":      s.build.Commit,
+		"activeRooms": s.mgr.ActiveRooms(),
+	})
+}
+
+func (s *Server) handleVersion(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	_ = json.NewEncoder(w).Encode(s.build)
 }
 
 func (s *Server) handleCreateRoom(w http.ResponseWriter, r *http.Request) {

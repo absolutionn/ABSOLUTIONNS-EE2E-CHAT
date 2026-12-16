@@ -1,0 +1,128 @@
+name: Manual Ops (Rollback / Isolated CI DAST / Isolated Load)
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: "Operation to run"
+        required: true
+        type: choice
+        options:
+          - rollback
+          - dast-ci
+          - load-ci
+      image_digest:
+        description: "Immutable sha256:... digest for rollback (e.g. sha256:abcd...)"
+        required: false
+        type: string
+      expected_commit:
+        description: "Expected Git commit SHA for rollback smoke verification"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: absolutionn/absolutionns-ee2e-chat
+
+jobs:
+  rollback:
+    name: Rollback Render to Previous Digest
+    if: inputs.operation == 'rollback'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Deploy previous verified digest
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
+        run: |
+          IMAGE_REF="${REGISTRY}/${IMAGE_NAME}@${{ inputs.image_digest }}"
+          ./scripts/render-deploy.sh "${IMAGE_REF}" artifacts/rollback/rollback-deploy.json
+      - name: Smoke check rolled-back version
+        env:
+          DEPLOY_URL: ${{ vars.RENDER_APP_URL }}
+        run: |
+          ./scripts/smoke.sh "${DEPLOY_URL}" "${{ inputs.expected_commit }}" 120 \
+            | tee artifacts/rollback/rollback-smoke.log
+      - name: Upload rollback proof
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rollback-proof-${{ github.run_id }}
+          path: artifacts/rollback/
+          retention-days: 14
+
+  dast-ci:
+    name: Isolated CI DAST (Runner Docker Network Only)
+    if: inputs.operation == 'dast-ci'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build app and run ZAP baseline against isolated Docker container
+        run: |
+          mkdir -p artifacts/dast-ci
+          chmod 777 artifacts/dast-ci
+          docker network create dast-net
+          trap 'docker rm -f dast-app >/dev/null 2>&1 || true; docker network rm dast-net >/dev/null 2>&1 || true' EXIT
+
+          docker build --platform linux/amd64 \
+            --build-arg GIT_COMMIT="${GITHUB_SHA}" \
+            -t e2ee-chat:dast .
+          docker run -d --name dast-app --network dast-net \
+            -e PORT=8080 -e TRUST_PROXY_TLS=true e2ee-chat:dast
+
+          for _ in $(seq 1 30); do
+            docker run --rm --network dast-net curlimages/curl:8.11.1 -fsS http://dast-app:8080/ready && break
+            sleep 1
+          done
+
+          docker run --rm --network dast-net \
+            -v "$PWD/artifacts/dast-ci:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://dast-app:8080 \
+            -J zap-ci-report.json -r zap-ci-report.html || true
+      - name: Upload isolated CI DAST reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dast-ci-reports-${{ github.run_id }}
+          path: artifacts/dast-ci/
+          retention-days: 7
+
+  load-ci:
+    name: Isolated CI Load Test (k6 on Shared Runner)
+    if: inputs.operation == 'load-ci'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Install k6
+        run: |
+          curl -fsSL https://github.com/grafana/k6/releases/download/v0.55.0/k6-v0.55.0-linux-amd64.tar.gz \
+            | tar -xz --strip-components=1 -C "$HOME/.local/bin" k6-v0.55.0-linux-amd64/k6
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Run isolated k6 load suite against local runner process
+        run: ./scripts/test-load.sh
+      - name: Upload CI load results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: load-ci-reports-${{ github.run_id }}
+          path: artifacts/load-*
+          retention-days: 7

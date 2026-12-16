@@ -1,4 +1,4 @@
-title = "Gitleaks narrow allowlist for E2EE Chat (Lab 11)"
+title = "Gitleaks narrow allowlist for E2EE Chat (Lab 11-12)"
 
 [extend]
 useDefault = true
@@ -9,7 +9,16 @@ condition = "AND"
 paths = [
   '''^internal/server/security_test\.go$''',
   '''^scripts/test-security-dast\.sh$''',
+  '''^scripts/smoke\.sh$''',
+  '''^artifacts/sec/raw-1aa9a2c/gitleaks\.json$''',
 ]
 regexes = [
   '''dGhlIHNhbXBsZSBub25jZQ==''',
+]
+
+[[allowlists]]
+description = "FP-3: Lab 11 saved govulncheck JSON reports contain public Go OSV/stdlib hashes"
+paths = [
+  '''^artifacts/sec/baseline/govulncheck\.json$''',
+  '''^artifacts/sec/final/govulncheck\.json$''',
 ]

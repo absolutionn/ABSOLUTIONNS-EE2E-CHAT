@@ -2,4 +2,4 @@ module e2ee-chat
 
 go 1.27.4
 
-require github.com/coder/websocket v1.8.15 // indirect
+require github.com/coder/websocket v1.8.15

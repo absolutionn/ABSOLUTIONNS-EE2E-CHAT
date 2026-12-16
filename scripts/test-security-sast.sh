@@ -13,7 +13,7 @@ git rev-parse --short HEAD > "$OUT_DIR/revision.txt"
   echo "semgrep: $(semgrep --version)"
   echo "govulncheck: $(govulncheck -version | head -n 1)"
   echo "gitleaks: $(gitleaks version)"
-  echo "zaproxy: $(pacman -Q zaproxy 2>/dev/null || echo 'unavailable')"
+  echo "zaproxy: $(pacman -Q zaproxy 2>/dev/null || echo 'not-installed-on-runner')"
 } > "$OUT_DIR/tool-versions.txt"
 
 FAIL=0
@@ -35,5 +35,30 @@ timeout 120s npm audit > "$OUT_DIR/npm-audit.log" 2>&1 || true
 
 timeout 120s gitleaks git -c .gitleaks.toml --report-format json --report-path "$OUT_DIR/gitleaks.json" -v . \
   > "$OUT_DIR/gitleaks.log" 2>&1 || FAIL=1
+
+# Explicit policy gate: verify JSON reports are valid and open findings == 0
+node - "$OUT_DIR" << 'NODE' || FAIL=1
+const fs = require("fs");
+const dir = process.argv[2];
+
+const gosec = JSON.parse(fs.readFileSync(`${dir}/gosec.json`, "utf8"));
+const gosecIssues = (gosec.Issues || []).length;
+
+const semgrep = JSON.parse(fs.readFileSync(`${dir}/semgrep.json`, "utf8"));
+const semgrepFindings = (semgrep.results || []).length;
+const semgrepErrors = (semgrep.errors || []).length;
+
+const npmAudit = JSON.parse(fs.readFileSync(`${dir}/npm-audit.json`, "utf8"));
+const npmTotal = npmAudit.metadata?.vulnerabilities?.total ?? 0;
+
+const gitleaksRaw = fs.readFileSync(`${dir}/gitleaks.json`, "utf8").trim();
+const gitleaks = gitleaksRaw ? JSON.parse(gitleaksRaw) : [];
+const gitleaksCount = Array.isArray(gitleaks) ? gitleaks.length : 0;
+
+console.log(`SAST/SCA/Secrets gate: gosec=${gosecIssues}, semgrep=${semgrepFindings} (errors=${semgrepErrors}), npm=${npmTotal}, gitleaks=${gitleaksCount}`);
+if (gosecIssues > 0 || semgrepFindings > 0 || semgrepErrors > 0 || npmTotal > 0 || gitleaksCount > 0) {
+  process.exit(1);
+}
+NODE
 
 exit "$FAIL"
