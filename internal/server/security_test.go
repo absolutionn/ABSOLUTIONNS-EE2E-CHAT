@@ -93,7 +93,7 @@ func TestCrossOriginWebSocketRejected(t *testing.T) {
 func TestVersionAndReadinessEndpoints(t *testing.T) {
 	mgr := room.NewManager()
 	srv := NewWithBuildInfo(mgr, "../../web", BuildInfo{
-		Version:   "1.0.0",
+		Version:   "1.0.1",
 		Commit:    "abc1234",
 		BuildTime: "2026-12-16T00:00:00Z",
 	})

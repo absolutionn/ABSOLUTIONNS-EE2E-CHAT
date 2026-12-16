@@ -39,12 +39,12 @@ type Server struct {
 }
 
 func New(mgr *room.Manager, webDir string) *Server {
-	return NewWithBuildInfo(mgr, webDir, BuildInfo{Version: "1.0.0", Commit: "dev", BuildTime: "unknown"})
+	return NewWithBuildInfo(mgr, webDir, BuildInfo{Version: "1.0.1", Commit: "dev", BuildTime: "unknown"})
 }
 
 func NewWithBuildInfo(mgr *room.Manager, webDir string, info BuildInfo) *Server {
 	if info.Version == "" {
-		info.Version = "1.0.0"
+		info.Version = "1.0.1"
 	}
 	if info.Commit == "" {
 		info.Commit = "dev"
@@ -59,6 +59,7 @@ func securityHeaders(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
 		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("X-Frame-Options", "DENY")
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("Content-Security-Policy", cspPolicy)
 		next.ServeHTTP(w, r)
