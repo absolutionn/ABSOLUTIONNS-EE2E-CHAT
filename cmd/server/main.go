@@ -78,7 +78,7 @@ func main() {
 	}
 
 	srv := server.NewWithBuildInfo(room.NewManager(), webDir, server.BuildInfo{
-		Version:   "1.0.0",
+		Version:   "1.0.1",
 		Commit:    gitCommit,
 		BuildTime: buildTime,
 	})
