@@ -83,9 +83,8 @@ await new Promise((resolve, reject) => {
   ws.addEventListener("message", (ev) => {
     const msg = JSON.parse(String(ev.data));
     if (msg.type === "status" && msg.peers === 1) {
-      clearTimeout(timer);
-      ws.close();
-      resolve();
+      ws.addEventListener("close", () => { clearTimeout(timer); resolve(); }, { once: true });
+      ws.close(1000, "smoke-done");
     }
   });
   ws.addEventListener("error", (err) => {
@@ -95,8 +94,13 @@ await new Promise((resolve, reject) => {
 });
 console.log("WebSocket status (peers=1) OK and disconnected");
 
-await new Promise((r) => setTimeout(r, 300));
-const afterRes = await fetch(`${baseUrl}/ws?room=${roomId}`);
+let afterRes;
+for (let i = 0; i < 25; i++) {
+  afterRes = await fetch(`${baseUrl}/ws?room=${roomId}`);
+  if (afterRes.status === 404) break;
+  await afterRes.body?.cancel();
+  await new Promise((r) => setTimeout(r, 200));
+}
 if (afterRes.status !== 404) {
   throw new Error(`Expected synthetic room cleanup (404), got ${afterRes.status}`);
 }

@@ -48,11 +48,13 @@ jobs:
           RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
         run: |
           IMAGE_REF="${REGISTRY}/${IMAGE_NAME}@${{ inputs.image_digest }}"
+          set -o pipefail
           ./scripts/render-deploy.sh "${IMAGE_REF}" artifacts/rollback/rollback-deploy.json
       - name: Smoke check rolled-back version
         env:
           DEPLOY_URL: ${{ vars.RENDER_APP_URL }}
         run: |
+          set -o pipefail
           ./scripts/smoke.sh "${DEPLOY_URL}" "${{ inputs.expected_commit }}" 120 \
             | tee artifacts/rollback/rollback-smoke.log
       - name: Upload rollback proof

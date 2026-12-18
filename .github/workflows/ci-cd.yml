@@ -186,6 +186,7 @@ jobs:
             "${LOCAL_TAG}")
           trap 'docker logs "$CID" > artifacts/container/container.log 2>&1 || true; docker stop "$CID" >/dev/null 2>&1 || true' EXIT
 
+          set -o pipefail
           ./scripts/smoke.sh "http://127.0.0.1:18080" "${GITHUB_SHA}" 30 \
             | tee artifacts/container/smoke-local.log
       - name: Export verified image artifact (no rebuild in publish)
@@ -284,6 +285,7 @@ jobs:
           CID=$(docker run -d --rm -p 127.0.0.1:18080:8080 \
             -e PORT=8080 -e TRUST_PROXY_TLS=true "${IMAGE_REF}")
           trap 'docker stop "$CID" >/dev/null 2>&1 || true' EXIT
+          set -o pipefail
           ./scripts/smoke.sh "http://127.0.0.1:18080" "${GITHUB_SHA}" 30 \
             | tee artifacts/publish/smoke-digest.log
       - name: Upload publish proof
@@ -314,11 +316,13 @@ jobs:
           RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
           RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
         run: |
+          set -o pipefail
           ./scripts/render-deploy.sh "${{ needs.publish.outputs.image_ref }}" artifacts/deploy/deploy-result.json
       - name: Post-deploy smoke verification (version, readiness, WS, cleanup)
         env:
           DEPLOY_URL: ${{ vars.RENDER_APP_URL }}
         run: |
+          set -o pipefail
           ./scripts/smoke.sh "${DEPLOY_URL}" "${GITHUB_SHA}" 120 \
             | tee artifacts/deploy/post-deploy-smoke.log
       - name: Upload deployment & smoke proof
